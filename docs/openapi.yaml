@@ -20,6 +20,8 @@ servers:
 tags:
   - name: Auth
     description: Account registration, verification, login and password reset.
+  - name: User
+    description: Logged user info.
   - name: Projects
     description: Workspaces that group mock routes and access tokens.
   - name: Members
@@ -41,6 +43,20 @@ tags:
 security:
   - bearerAuth: []
 paths:
+  /user:
+    get:
+      tags: [User]
+      summary: Get the authenticated user
+      description: Returns the profile associated with the bearer token.
+      responses:
+        '200':
+          description: The authenticated user's profile.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Missing, invalid, or unauthenticated bearer token.
   /auth/register:
     post:
       tags: [Auth]
@@ -1230,6 +1246,23 @@ components:
         token:
           type: string
           description: Bearer token to send in the `Authorization` header.
+    User:
+      type: object
+      required: [id, name, email, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
     GoogleLoginUrl:
       type: object
       required: [url]
