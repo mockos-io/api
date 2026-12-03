@@ -23,6 +23,11 @@ export const listProjects: RequestHandler = async (req, res) => {
       take: pageSize,
       include: {
         _count: { select: { routes: { where: { folder: false } } } },
+        members: {
+          where: { userId: user.id, verified: true },
+          select: { role: true },
+        },
+        forkedFrom: { select: { name: true } },
       },
     }),
     prisma.project.count({
@@ -34,9 +39,11 @@ export const listProjects: RequestHandler = async (req, res) => {
   ]);
 
   return res.status(200).json({
-    projects: projects.map(({ _count, ...project }) => ({
+    projects: projects.map(({ _count, members, forkedFrom, ...project }) => ({
       ...project,
       routesCount: _count.routes,
+      role: members[0].role,
+      forkedFromName: forkedFrom?.name ?? null,
     })),
     total,
   });
