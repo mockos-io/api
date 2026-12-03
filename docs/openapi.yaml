@@ -1356,10 +1356,20 @@ components:
         projects:
           type: array
           items:
-            $ref: '#/components/schemas/Project'
+            $ref: '#/components/schemas/ProjectListItem'
         total:
           type: integer
           description: Total number of matching projects.
+    ProjectListItem:
+      allOf:
+        - $ref: '#/components/schemas/Project'
+        - type: object
+          required: [routesCount]
+          properties:
+            routesCount:
+              type: integer
+              minimum: 0
+              description: Number of non-folder routes, including disabled routes.
     CreateProjectRequest:
       type: object
       required: [name]

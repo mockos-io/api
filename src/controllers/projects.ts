@@ -21,6 +21,9 @@ export const listProjects: RequestHandler = async (req, res) => {
       orderBy: orderBy ? { [orderBy]: direction } : undefined,
       skip: page * pageSize,
       take: pageSize,
+      include: {
+        _count: { select: { routes: { where: { folder: false } } } },
+      },
     }),
     prisma.project.count({
       where: {
@@ -31,7 +34,10 @@ export const listProjects: RequestHandler = async (req, res) => {
   ]);
 
   return res.status(200).json({
-    projects,
+    projects: projects.map(({ _count, ...project }) => ({
+      ...project,
+      routesCount: _count.routes,
+    })),
     total,
   });
 };
