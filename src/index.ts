@@ -18,6 +18,7 @@ import { projectsRouter } from "./routes/projects";
 import { responsesRouter } from "./routes/responses";
 import { routesRouter } from "./routes/routes";
 import { tokensRouter } from "./routes/tokens";
+import { userRouter } from "./routes/user";
 
 const app = express();
 
@@ -25,6 +26,7 @@ app.use(json());
 app.use(cors());
 
 app.use("/auth", authRouter);
+app.use("/user", userRouter);
 app.use("/invitations", invitationsRouter);
 
 app.use(
