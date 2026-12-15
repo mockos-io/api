@@ -49,6 +49,33 @@ export const listProjects: RequestHandler = async (req, res) => {
   });
 };
 
+export const getProject: RequestHandler = async (req, res) => {
+  const user = await authenticateUser(req);
+
+  const projectId = String(req.params.projectId);
+  const id = Number(projectId);
+
+  const existing = await prisma.project.findUnique({
+    select: {
+      name: true,
+      description: true,
+      forkedFromId: true,
+      forkedFrom: { select: { name: true } },
+    },
+    where: {
+      id,
+      members: { some: { userId: user.id, verified: true } },
+    },
+  });
+  if (!existing) throw new HttpError(404, "Project not found");
+
+  const { forkedFrom, ...project } = existing;
+  return res.status(200).json({
+    ...project,
+    forkedFromName: forkedFrom?.name ?? null,
+  });
+};
+
 export const createProject: RequestHandler = async (req, res) => {
   const user = await authenticateUser(req);
   const data = createProjectValidator.parse(req.body);

@@ -291,6 +291,25 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
   /projects/{projectId}:
+    get:
+      tags: [Projects]
+      summary: Get a project
+      description: Returns a project you are a verified member of.
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: The requested project and its fork source, if any.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
     put:
       tags: [Projects]
       summary: Update a project
@@ -1349,6 +1368,23 @@ components:
         updatedAt:
           type: string
           format: date-time
+    ProjectDetail:
+      type: object
+      required: [name, description, forkedFromId, forkedFromName]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        forkedFromId:
+          type: integer
+          nullable: true
+          description: ID of the source project, if any.
+        forkedFromName:
+          type: string
+          nullable: true
+          description: Name of the source project, if any.
     ProjectList:
       type: object
       required: [projects, total]
