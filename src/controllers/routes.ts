@@ -190,15 +190,30 @@ export const editRoute: RequestHandler = async (req, res) => {
   });
   if (!route) throw new HttpError(404, "Route not found");
 
-  const edited = route.folder
-    ? await prisma.route.update({
-        where: { id: route.id },
-        data: editFolderValidator.parse(req.body),
-      })
-    : await prisma.route.update({
-        where: { id: route.id },
-        data: editRouteValidator.parse(req.body),
-      });
+  const data = route.folder
+    ? undefined
+    : editRouteValidator.parse(req.body);
+
+  if (data) {
+    const conflicting = await prisma.route.findFirst({
+      where: {
+        projectId: project.id,
+        endpoint: data.endpoint,
+        method: data.method,
+        id: { not: route.id },
+      },
+    });
+    if (conflicting)
+      throw new HttpError(
+        409,
+        "A route with that endpoint and method already exists"
+      );
+  }
+
+  const edited = await prisma.route.update({
+    where: { id: route.id },
+    data: data ?? editFolderValidator.parse(req.body),
+  });
 
   res.status(200).json(edited);
 
