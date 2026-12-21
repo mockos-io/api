@@ -180,15 +180,17 @@ export const editResponse: RequestHandler = async (req, res) => {
   });
   if (!route) throw new HttpError(404, "Route not found");
 
-  const conflicting = await prisma.response.findFirst({
-    where: {
-      routeId: route.id,
-      name: data.name,
-      id: { not: Number(req.params.responseId) },
-    },
-  });
-  if (conflicting)
-    throw new HttpError(409, "A response with that name already exists");
+  if (data.name !== undefined) {
+    const conflicting = await prisma.response.findFirst({
+      where: {
+        routeId: route.id,
+        name: data.name,
+        id: { not: Number(req.params.responseId) },
+      },
+    });
+    if (conflicting)
+      throw new HttpError(409, "A response with that name already exists");
+  }
 
   const existing = await prisma.response.findUnique({
     where: { routeId: route.id, id: Number(req.params.responseId) },
