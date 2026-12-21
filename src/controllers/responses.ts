@@ -197,6 +197,7 @@ export const editResponse: RequestHandler = async (req, res) => {
   });
   if (!existing) throw new HttpError(404, "Response not found");
 
+  const bodyProvided = data.body !== undefined;
   const edited = await prisma.$transaction(async (tx) => {
     const fileName =
       data.body instanceof File
@@ -209,12 +210,8 @@ export const editResponse: RequestHandler = async (req, res) => {
       where: { id: existing.id },
       data: {
         ...data,
-        file: data.body ? data.body instanceof File : undefined,
-        body: data.body
-          ? data.body instanceof File
-            ? fileName
-            : data.body
-          : undefined,
+        file: bodyProvided ? data.body instanceof File : undefined,
+        body: data.body instanceof File ? fileName : data.body,
       },
     });
 
@@ -225,7 +222,7 @@ export const editResponse: RequestHandler = async (req, res) => {
     return response;
   });
 
-  if (existing.file && data.body instanceof File) {
+  if (existing.file && bodyProvided) {
     await removeFile(existing.body).catch(() => undefined);
   }
 
