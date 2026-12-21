@@ -108,7 +108,11 @@ export const createRoute: RequestHandler = async (req, res) => {
       ? async (tx) => {
           const route = await tx.route.findUnique({
             include: { children: { orderBy: { order: "asc" } } },
-            where: { id: data.parentFolderId, projectId: project.id },
+            where: {
+              id: data.parentFolderId,
+              projectId: project.id,
+              folder: true,
+            },
           });
 
           if (!route) throw new HttpError(404, "The folder does not exist");
@@ -186,15 +190,30 @@ export const editRoute: RequestHandler = async (req, res) => {
   });
   if (!route) throw new HttpError(404, "Route not found");
 
-  const edited = route.folder
-    ? await prisma.route.update({
-        where: { id: route.id },
-        data: editFolderValidator.parse(req.body),
-      })
-    : await prisma.route.update({
-        where: { id: route.id },
-        data: editRouteValidator.parse(req.body),
-      });
+  const data = route.folder
+    ? undefined
+    : editRouteValidator.parse(req.body);
+
+  if (data) {
+    const conflicting = await prisma.route.findFirst({
+      where: {
+        projectId: project.id,
+        endpoint: data.endpoint,
+        method: data.method,
+        id: { not: route.id },
+      },
+    });
+    if (conflicting)
+      throw new HttpError(
+        409,
+        "A route with that endpoint and method already exists"
+      );
+  }
+
+  const edited = await prisma.route.update({
+    where: { id: route.id },
+    data: data ?? editFolderValidator.parse(req.body),
+  });
 
   res.status(200).json(edited);
 
@@ -222,7 +241,7 @@ export const sortRoute: RequestHandler = async (req, res) => {
   );
   if (!editor) throw new HttpError(403, "You are not allowed to sort routes");
 
-  await prisma.$transaction(
+  const moved = await prisma.$transaction(
     async (tx) => {
       const routes = await tx.route.findMany({
         where: { projectId: project.id },
@@ -244,6 +263,8 @@ export const sortRoute: RequestHandler = async (req, res) => {
           404,
           "The folder you are trying to put the route into does not exist"
         );
+
+      if (data.before === route.id) return false;
 
       const before = data.before
         ? routes.find(
@@ -286,6 +307,8 @@ export const sortRoute: RequestHandler = async (req, res) => {
           },
         },
       });
+
+      return true;
     },
     {
       isolationLevel: "Serializable",
@@ -295,7 +318,7 @@ export const sortRoute: RequestHandler = async (req, res) => {
   res.status(200).json({ message: "Sorted successfully!" });
 
   // Send to realtime
-  notifyRoutes(project.id);
+  if (moved) notifyRoutes(project.id);
 };
 
 export const deleteRoute: RequestHandler = async (req, res) => {

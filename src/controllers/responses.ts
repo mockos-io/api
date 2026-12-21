@@ -184,21 +184,24 @@ export const editResponse: RequestHandler = async (req, res) => {
   });
   if (!route) throw new HttpError(404, "Route not found");
 
-  const conflicting = await prisma.response.findFirst({
-    where: {
-      routeId: route.id,
-      name: data.name,
-      id: { not: Number(req.params.responseId) },
-    },
-  });
-  if (conflicting)
-    throw new HttpError(409, "A response with that name already exists");
+  if (data.name !== undefined) {
+    const conflicting = await prisma.response.findFirst({
+      where: {
+        routeId: route.id,
+        name: data.name,
+        id: { not: Number(req.params.responseId) },
+      },
+    });
+    if (conflicting)
+      throw new HttpError(409, "A response with that name already exists");
+  }
 
   const existing = await prisma.response.findUnique({
     where: { routeId: route.id, id: Number(req.params.responseId) },
   });
   if (!existing) throw new HttpError(404, "Response not found");
 
+  const bodyProvided = data.body !== undefined;
   const edited = await prisma.$transaction(async (tx) => {
     const fileName =
       data.body instanceof File
@@ -211,12 +214,8 @@ export const editResponse: RequestHandler = async (req, res) => {
       where: { id: existing.id },
       data: {
         ...data,
-        file: data.body ? data.body instanceof File : undefined,
-        body: data.body
-          ? data.body instanceof File
-            ? fileName
-            : data.body
-          : undefined,
+        file: bodyProvided ? data.body instanceof File : undefined,
+        body: data.body instanceof File ? fileName : data.body,
       },
     });
 
@@ -227,7 +226,7 @@ export const editResponse: RequestHandler = async (req, res) => {
     return response;
   });
 
-  if (existing.file && data.body instanceof File) {
+  if (existing.file && bodyProvided) {
     await removeFile(existing.body).catch(() => undefined);
   }
 

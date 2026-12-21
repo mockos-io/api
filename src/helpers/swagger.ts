@@ -101,13 +101,37 @@ const parseExampleFromResponse = async (
         (OpenAPIV3_1.ReferenceObject | OpenAPIV3_1.ResponseObject))
     | undefined
 ) => {
-  if (response && "schema" in response && response.schema) {
-    return JSON.stringify(await generate(response.schema as JsonSchema));
-  } else if (response && "content" in response && response.content) {
-    return JSON.stringify(
-      await generate(Object.values(response.content)[0].schema)
-    );
-  } else {
-    return undefined;
+  if (!response) return undefined;
+
+  if ("examples" in response && response.examples) {
+    const example = Object.entries(response.examples)[0];
+    if (example) return serializeExample(example[0], example[1]);
   }
+
+  if ("schema" in response && response.schema) {
+    return JSON.stringify(await generate(response.schema as JsonSchema));
+  }
+
+  if (!("content" in response) || !response.content) return undefined;
+
+  const mediaTypes = Object.entries<
+    OpenAPIV3.MediaTypeObject | OpenAPIV3_1.MediaTypeObject
+  >(response.content);
+  for (const [type, media] of mediaTypes) {
+    if (media.example !== undefined)
+      return serializeExample(type, media.example);
+
+    for (const example of Object.values(media.examples ?? {})) {
+      if ("value" in example && example.value !== undefined)
+        return serializeExample(type, example.value);
+    }
+  }
+
+  const schema = mediaTypes.find(([, media]) => media.schema)?.[1].schema;
+  if (schema) return JSON.stringify(await generate(schema as JsonSchema));
 };
+
+const serializeExample = (type: string, value: unknown) =>
+  typeof value === "string" && !/[/+]json(?:;|$)/i.test(type)
+    ? value
+    : JSON.stringify(value);
