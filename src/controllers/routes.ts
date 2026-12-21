@@ -108,7 +108,11 @@ export const createRoute: RequestHandler = async (req, res) => {
       ? async (tx) => {
           const route = await tx.route.findUnique({
             include: { children: { orderBy: { order: "asc" } } },
-            where: { id: data.parentFolderId, projectId: project.id },
+            where: {
+              id: data.parentFolderId,
+              projectId: project.id,
+              folder: true,
+            },
           });
 
           if (!route) throw new HttpError(404, "The folder does not exist");
