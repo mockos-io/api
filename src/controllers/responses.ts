@@ -81,7 +81,9 @@ export const createResponse: RequestHandler = async (req, res) => {
   const data = createResponseValidator.parse({
     ...req.body,
     ...(req.file
-      ? { body: new File([req.file.buffer], req.file.originalname) }
+      ? {
+          body: new File([Uint8Array.from(req.file.buffer)], req.file.originalname),
+        }
       : {}),
   });
 
@@ -151,7 +153,9 @@ export const editResponse: RequestHandler = async (req, res) => {
   const data = editResponseValidator.parse({
     ...req.body,
     ...(req.file
-      ? { body: new File([req.file.buffer], req.file.originalname) }
+      ? {
+          body: new File([Uint8Array.from(req.file.buffer)], req.file.originalname),
+        }
       : {}),
   });
 

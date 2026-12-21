@@ -10,10 +10,6 @@ export const importContract: RequestHandler = async (req, res) => {
   const user = await authenticateUser(req);
 
   const { contract, mode } = importContractValidator.parse(req.body);
-  const api = await convertContractToRoutes(contract);
-  const mappedApi = new Map(
-    api.map((route) => [`${route.method}-${route.path}`, route])
-  );
 
   const project = await prisma.project.findUnique({
     include: { members: true },
@@ -31,6 +27,11 @@ export const importContract: RequestHandler = async (req, res) => {
   );
   if (!editor)
     throw new HttpError(403, "You are not allowed to import contracts");
+
+  const api = await convertContractToRoutes(contract);
+  const mappedApi = new Map(
+    api.map((route) => [`${route.method}-${route.path}`, route])
+  );
 
   switch (mode) {
     case "OVERRIDE":

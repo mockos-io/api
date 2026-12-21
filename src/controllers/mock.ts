@@ -1,6 +1,6 @@
 import { RequestHandler } from "express";
-import { match, MatchFunction } from "path-to-regexp";
 import { HttpError } from "../errors/http";
+import { matchEndpoint } from "../helpers/endpoint";
 import { prisma } from "../services/prisma";
 import { getFile } from "../services/s3";
 import { executeUntrustedCode } from "../services/vm";
@@ -22,13 +22,14 @@ export const useMock: RequestHandler = async (req, res) => {
     orderBy: { order: "asc" },
   });
 
-  const found = routes.find(
-    (route) =>
-      route.method === req.method &&
-      match(String(route.endpoint).replaceAll("{", ":").replaceAll("}", ""))(
-        path
-      )
-  );
+  const found = routes
+    .values()
+    .filter(({ method }) => method === req.method)
+    .map(({ id, endpoint }) => {
+      const result = endpoint && matchEndpoint(endpoint, path);
+      return result ? { id, params: result.params } : undefined;
+    })
+    .find((match) => match !== undefined);
   if (!found)
     throw new HttpError(404, "Route not found with that endpoint and method");
 
@@ -41,7 +42,7 @@ export const useMock: RequestHandler = async (req, res) => {
 
   const file = response.file
     ? await getFile(response.body).then((file) =>
-        file?.Body?.transformToByteArray()
+        file?.Body?.transformToByteArray(),
       )
     : undefined;
 
@@ -54,9 +55,9 @@ export const useMock: RequestHandler = async (req, res) => {
   res.setHeaders(
     new Headers(
       Object.fromEntries(
-        response.headers.map((header) => [header.key, header.value])
-      )
-    )
+        response.headers.map((header) => [header.key, header.value]),
+      ),
+    ),
   );
 
   if (file) {
@@ -68,13 +69,9 @@ export const useMock: RequestHandler = async (req, res) => {
     if (!res.getHeader("content-type"))
       res.setHeader("content-type", "application/json");
 
-    const { params } = match(
-      String(found.endpoint).replaceAll("{", ":").replaceAll("}", "")
-    )(path) as Exclude<ReturnType<MatchFunction<{}>>, false>;
-
     try {
       const result = await executeUntrustedCode(code.code, {
-        params,
+        params: found.params,
         queryParams: req.query ?? {},
         content: response.body,
         url: path,
@@ -83,7 +80,8 @@ export const useMock: RequestHandler = async (req, res) => {
 
       return res.status(response.status).send(result);
     } catch (e) {
-      throw new HttpError(400, `Custom code is throwing errors: ${e.message}`);
+      const message = e instanceof Error ? e.message : String(e);
+      throw new HttpError(400, `Custom code is throwing errors: ${message}`);
     }
   } else {
     if (!res.getHeader("content-type"))
