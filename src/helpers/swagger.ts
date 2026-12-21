@@ -2,18 +2,24 @@ import swagger from "@apidevtools/swagger-parser";
 import { load } from "js-yaml";
 import { generate, JsonSchema } from "json-schema-faker";
 import { OpenAPI, OpenAPIV2, OpenAPIV3, OpenAPIV3_1 } from "openapi-types";
+import { HttpError } from "../errors/http";
 import { Entries } from "../types/entry";
+import { routeEndpointValidator } from "../validators/routes/endpoint";
 
 export const convertContractToRoutes = async (contract: string) => {
   const parsed = await parseOpenApiSchema(contract);
 
+  const paths = (
+    Object.entries(parsed.paths ?? {}) as Entries<
+      OpenAPIV2.PathsObject | OpenAPIV3.PathsObject | OpenAPIV3_1.PathsObject
+    >
+  ).filter(([route]) => !route.startsWith("x-"));
+
+  paths.forEach(([route]) => validateContractPath(route));
+
   const routes = await Promise.all(
-    (
-      Object.entries(parsed.paths ?? {}) as Entries<
-        OpenAPIV2.PathsObject | OpenAPIV3.PathsObject | OpenAPIV3_1.PathsObject
-      >
-    ).flatMap(([route, routeMethods]) =>
-      ["get", "post", "put", "patch", "delete"]
+    paths.flatMap(([route, routeMethods]) =>
+      (["get", "post", "put", "patch", "delete"] as const)
         .filter(
           (method) =>
             Object.keys(routeMethods?.[method]?.responses ?? {}).length
@@ -27,8 +33,8 @@ export const convertContractToRoutes = async (contract: string) => {
             | "PATCH"
             | "DELETE",
           name: String(
-            routeMethods?.[method].summary ??
-              routeMethods?.[method].description ??
+            routeMethods?.[method]?.summary ??
+              routeMethods?.[method]?.description ??
               "Generated route from OpenAPI"
           ),
           responses: await Promise.all(
@@ -53,6 +59,15 @@ export const convertContractToRoutes = async (contract: string) => {
   );
 
   return routes;
+};
+
+const validateContractPath = (path: string) => {
+  const result = routeEndpointValidator.safeParse(path);
+  if (!result.success)
+    throw new HttpError(
+      400,
+      'Invalid contract path "' + path + '". ' + result.error.issues[0].message
+    );
 };
 
 const parseOpenApiSchema = (schema: string) => {

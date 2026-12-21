@@ -510,6 +510,10 @@ paths:
         - `MISSING` adds the contract's routes that the project does not have yet.
         - `MERGE` adds the contract's routes that the project does not have yet
           and adds the contract's responses to matching existing routes.
+
+        Path parameters must be named, for example `/users/{id}`. Mockos also
+        supports a final named wildcard such as `/users/{*path}` as an extension.
+        Contracts with paths that cannot be served are rejected with a `400`.
       parameters:
         - $ref: '#/components/parameters/ProjectId'
       requestBody:
@@ -1390,7 +1394,11 @@ components:
           description: |
             Path of the mocked endpoint, starting with `/` and using `{name}`
             for path parameters, for example `/users/{id}`. `null` for folders.
-          pattern: '^/([a-zA-Z0-9{}_-]+)*(/[a-zA-Z0-9{}_-]+)*$'
+            A named wildcard must occupy the entire final segment and matches
+            one or more segments. For `/users/{*path}`, a request to
+            `/users/123/posts` gives custom scripts `params.path` equal to
+            `["123", "posts"]`. Use `/{*path}` to match any non-root path.
+          pattern: '^(?!.*\}\{)(?:\/|(?:\/(?!\.{1,2}(?:\/|$))(?:(?:[a-zA-Z0-9_.-]|\{[a-zA-Z_][a-zA-Z0-9_]*\})+|\{\*[a-zA-Z_][a-zA-Z0-9_]*\}$))+)$'
         enabled:
           type: boolean
           description: Whether calls to this route are served.
@@ -1430,7 +1438,7 @@ components:
           $ref: '#/components/schemas/RouteMethod'
         endpoint:
           type: string
-          pattern: '^/([a-zA-Z0-9{}_-]+)*(/[a-zA-Z0-9{}_-]+)*$'
+          pattern: '^(?!.*\}\{)(?:\/|(?:\/(?!\.{1,2}(?:\/|$))(?:(?:[a-zA-Z0-9_.-]|\{[a-zA-Z_][a-zA-Z0-9_]*\})+|\{\*[a-zA-Z_][a-zA-Z0-9_]*\}$))+)$'
           example: /users/{id}
         folder:
           type: boolean
@@ -1463,7 +1471,7 @@ components:
           $ref: '#/components/schemas/RouteMethod'
         endpoint:
           type: string
-          pattern: '^/([a-zA-Z0-9{}_-]+)*(/[a-zA-Z0-9{}_-]+)*$'
+          pattern: '^(?!.*\}\{)(?:\/|(?:\/(?!\.{1,2}(?:\/|$))(?:(?:[a-zA-Z0-9_.-]|\{[a-zA-Z_][a-zA-Z0-9_]*\})+|\{\*[a-zA-Z_][a-zA-Z0-9_]*\}$))+)$'
         enabled:
           type: boolean
     EditFolderRequest:
