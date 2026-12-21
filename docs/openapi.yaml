@@ -20,6 +20,8 @@ servers:
 tags:
   - name: Auth
     description: Account registration, verification, login and password reset.
+  - name: User
+    description: Logged user info.
   - name: Projects
     description: Workspaces that group mock routes and access tokens.
   - name: Members
@@ -41,6 +43,20 @@ tags:
 security:
   - bearerAuth: []
 paths:
+  /user:
+    get:
+      tags: [User]
+      summary: Get the authenticated user
+      description: Returns the profile associated with the bearer token.
+      responses:
+        '200':
+          description: The authenticated user's profile.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Missing, invalid, or unauthenticated bearer token.
   /auth/register:
     post:
       tags: [Auth]
@@ -275,6 +291,25 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
   /projects/{projectId}:
+    get:
+      tags: [Projects]
+      summary: Get a project
+      description: Returns a project you are a verified member of.
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: The requested project and its fork source, if any.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
     put:
       tags: [Projects]
       summary: Update a project
@@ -1230,6 +1265,23 @@ components:
         token:
           type: string
           description: Bearer token to send in the `Authorization` header.
+    User:
+      type: object
+      required: [id, name, email, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
     GoogleLoginUrl:
       type: object
       required: [url]
@@ -1316,6 +1368,23 @@ components:
         updatedAt:
           type: string
           format: date-time
+    ProjectDetail:
+      type: object
+      required: [name, description, forkedFromId, forkedFromName]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        forkedFromId:
+          type: integer
+          nullable: true
+          description: ID of the source project, if any.
+        forkedFromName:
+          type: string
+          nullable: true
+          description: Name of the source project, if any.
     ProjectList:
       type: object
       required: [projects, total]
@@ -1323,10 +1392,26 @@ components:
         projects:
           type: array
           items:
-            $ref: '#/components/schemas/Project'
+            $ref: '#/components/schemas/ProjectListItem'
         total:
           type: integer
           description: Total number of matching projects.
+    ProjectListItem:
+      allOf:
+        - $ref: '#/components/schemas/Project'
+        - type: object
+          required: [routesCount, role, forkedFromName]
+          properties:
+            routesCount:
+              type: integer
+              minimum: 0
+              description: Number of non-folder routes, including disabled routes.
+            role:
+              $ref: '#/components/schemas/MemberRole'
+            forkedFromName:
+              type: string
+              nullable: true
+              description: Name of the source project, or null if this project is not forked.
     CreateProjectRequest:
       type: object
       required: [name]

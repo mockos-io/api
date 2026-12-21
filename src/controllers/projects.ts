@@ -21,6 +21,14 @@ export const listProjects: RequestHandler = async (req, res) => {
       orderBy: orderBy ? { [orderBy]: direction } : undefined,
       skip: page * pageSize,
       take: pageSize,
+      include: {
+        _count: { select: { routes: { where: { folder: false } } } },
+        members: {
+          where: { userId: user.id, verified: true },
+          select: { role: true },
+        },
+        forkedFrom: { select: { name: true } },
+      },
     }),
     prisma.project.count({
       where: {
@@ -31,8 +39,40 @@ export const listProjects: RequestHandler = async (req, res) => {
   ]);
 
   return res.status(200).json({
-    projects,
+    projects: projects.map(({ _count, members, forkedFrom, ...project }) => ({
+      ...project,
+      routesCount: _count.routes,
+      role: members[0].role,
+      forkedFromName: forkedFrom?.name ?? null,
+    })),
     total,
+  });
+};
+
+export const getProject: RequestHandler = async (req, res) => {
+  const user = await authenticateUser(req);
+
+  const projectId = String(req.params.projectId);
+  const id = Number(projectId);
+
+  const existing = await prisma.project.findUnique({
+    select: {
+      name: true,
+      description: true,
+      forkedFromId: true,
+      forkedFrom: { select: { name: true } },
+    },
+    where: {
+      id,
+      members: { some: { userId: user.id, verified: true } },
+    },
+  });
+  if (!existing) throw new HttpError(404, "Project not found");
+
+  const { forkedFrom, ...project } = existing;
+  return res.status(200).json({
+    ...project,
+    forkedFromName: forkedFrom?.name ?? null,
   });
 };
 
