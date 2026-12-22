@@ -69,7 +69,7 @@ export const loginUser: RequestHandler = async (req, res) => {
     );
     throw new HttpError(
       400,
-      "We have migrated your account. We have sent you a reset password link to your email."
+      "This account doesn't have a password yet. We've emailed you a link to set one."
     );
   }
 
@@ -169,7 +169,7 @@ export const resetUser: RequestHandler = async (req, res) => {
 
   await prisma.user.update({
     where: { id: validated.userId },
-    data: { password: await hashPassword(password) },
+    data: { password: await hashPassword(password), verified: true },
   });
 
   return res.status(200).json({

@@ -23,7 +23,7 @@ export const sendConfirmationEmail = (
             Name: name,
           },
         ],
-        TemplateID: Number(process.env.MJ_TEMPLATE),
+        TemplateID: Number(process.env.MJ_CONFIRMATION_TEMPLATE),
         TemplateLanguage: true,
         Subject: "Email Confirmation",
         Variables: {
@@ -40,7 +40,7 @@ export const sendResetEmail = (name: string, email: string, url: string) => {
     Messages: [
       {
         From: {
-          Email: "info@mockos.io",
+          Email: process.env.EMAIL,
           Name: "Mockos",
         },
         To: [
@@ -49,7 +49,7 @@ export const sendResetEmail = (name: string, email: string, url: string) => {
             Name: name,
           },
         ],
-        TemplateID: 7799104,
+        TemplateID: Number(process.env.MJ_RESET_TEMPLATE),
         TemplateLanguage: true,
         Subject: "Reset Password",
         Variables: {
