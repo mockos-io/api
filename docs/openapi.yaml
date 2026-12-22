@@ -184,7 +184,7 @@ paths:
     post:
       tags: [Auth]
       summary: Reset your password
-      description: Sets a new password using the token from the reset email and returns an authenticated session.
+      description: Sets a new password using the token from the reset email, verifies the email address, and returns an authenticated session.
       security: []
       requestBody:
         required: true

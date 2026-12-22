@@ -169,7 +169,7 @@ export const resetUser: RequestHandler = async (req, res) => {
 
   await prisma.user.update({
     where: { id: validated.userId },
-    data: { password: await hashPassword(password) },
+    data: { password: await hashPassword(password), verified: true },
   });
 
   return res.status(200).json({
