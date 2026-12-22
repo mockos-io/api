@@ -17,7 +17,12 @@ export const generateGoogleUrl = () => {
 };
 
 export const verifyGoogleToken = async (code: string) => {
-  const token = await oAuth2Client.getToken({ code });
+  const token = await oAuth2Client.getToken({ code }).catch((error) =>
+    error?.response?.data?.error === "invalid_grant"
+      ? undefined
+      : Promise.reject(error)
+  );
+  if (!token) return undefined;
 
   const payload = await oAuth2Client.verifyIdToken({
     idToken: token.tokens.id_token ?? "",
