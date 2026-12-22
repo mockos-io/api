@@ -69,7 +69,7 @@ export const loginUser: RequestHandler = async (req, res) => {
     );
     throw new HttpError(
       400,
-      "We have migrated your account. We have sent you a reset password link to your email."
+      "This account doesn't have a password yet. We've emailed you a link to set one."
     );
   }
 
